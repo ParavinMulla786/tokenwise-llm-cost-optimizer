@@ -9,7 +9,8 @@ const server = app.listen(env.PORT, () => {
 function shutdown(signal: "SIGTERM" | "SIGINT") {
   console.log(`Received ${signal}; shutting down gracefully.`);
   server.close((error) => {
-    if (error) {
+    const errorCode = (error as NodeJS.ErrnoException | undefined)?.code;
+    if (error && errorCode !== "ERR_SERVER_NOT_RUNNING") {
       console.error("Graceful shutdown failed:", error);
       process.exitCode = 1;
       return;

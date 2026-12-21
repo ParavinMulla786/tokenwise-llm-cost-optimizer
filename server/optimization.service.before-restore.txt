@@ -1,0 +1,55 @@
+export function optimizeWorkloads(
+  workloads: WorkloadInput[],
+  options: OptimizationOptions = {}
+) {
+  const currentCost = calculateTotalCost(workloads);
+
+  const results = workloads.map((workload) =>
+    optimizeWorkload(workload, options)
+  );
+
+  const pricedResults = results.filter(
+    (item) => item.pricingAvailable
+  );
+
+  const finalMonthlyCost = round(
+    pricedResults.reduce(
+      (total, item) => total + (item.finalMonthlyCost ?? 0),
+      0
+    )
+  );
+
+  const totalSavings = round(
+    pricedResults.reduce(
+      (total, item) => total + item.totalSavings,
+      0
+    )
+  );
+
+  const totalCurrentSpend = pricedResults.reduce(
+    (total, item) => total + (item.currentMonthlyCost ?? 0),
+    0
+  );
+
+  return {
+    success: true as const,
+    currency: "USD" as const,
+    currentCost,
+    results,
+    summary: {
+      totalWorkloads: workloads.length,
+      pricedWorkloads: pricedResults.length,
+      unpricedWorkloads:
+        results.length - pricedResults.length,
+      currentMonthlyCost: currentCost.totalMonthlyCost,
+      finalMonthlyCost,
+      totalMonthlySavings: totalSavings,
+      savingsPercentage:
+        totalCurrentSpend === 0
+          ? 0
+          : Number(
+              ((totalSavings / totalCurrentSpend) * 100).toFixed(2)
+            ),
+    },
+  };
+}
